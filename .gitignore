@@ -1,0 +1,30 @@
+# IntelliJ
+.idea/
+*.iml
+out/
+
+# Maven / Java
+target/
+*.class
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Node / React
+node_modules/
+dist/
+build/
+.vite/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+*.tmp
+*.bak
