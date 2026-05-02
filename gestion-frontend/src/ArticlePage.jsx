@@ -341,7 +341,6 @@ export default function ArticlePage({ auth }) {
               onChange={(event) => updateField("codeBarre", event.target.value)}
               onKeyDown={handleCodeBarreKeyDown}
             />
-            <span className="field-help">Scannez le code-barres ou saisissez-le manuellement.</span>
           </label>
           <label>
             Catégorie
