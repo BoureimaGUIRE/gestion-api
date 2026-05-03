@@ -335,6 +335,31 @@ nav button.active {
   background: #eff6ff;
 }
 
+.article-autocomplete {
+  position: relative;
+  display: grid;
+  align-self: start;
+  gap: 6px;
+}
+
+.article-suggestions {
+  width: min(560px, 100%);
+}
+
+.article-suggestions button {
+  display: grid;
+  gap: 4px;
+}
+
+.article-suggestions small {
+  color: #64748b;
+}
+
+.suggestion-empty {
+  padding: 10px;
+  color: #64748b;
+}
+
 .form-actions {
   display: flex;
   gap: 10px;
@@ -344,6 +369,161 @@ nav button.active {
 .row-actions {
   display: flex;
   gap: 8px;
+}
+
+.stock-form .span-2 {
+  grid-column: span 2;
+}
+
+.prix-form .span-2 {
+  grid-column: span 2;
+}
+
+.inventaire-form .span-2 {
+  grid-column: span 2;
+}
+
+.transfert-form .span-2 {
+  grid-column: span 2;
+}
+
+.selected-article-card {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  background: #f0fdf4;
+}
+
+.selected-article-card div {
+  display: grid;
+  gap: 3px;
+}
+
+.selected-article-card strong {
+  color: #166534;
+  font-size: 0.92rem;
+}
+
+.selected-article-card small {
+  color: #475569;
+}
+
+.selected-article-change {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+}
+
+.stock-page td strong,
+.stock-page td small {
+  display: block;
+}
+
+.stock-page td small {
+  margin-top: 4px;
+  color: #64748b;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.status-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-normal {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-muted {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.history-section {
+  display: grid;
+  gap: 10px;
+}
+
+.history-section h3 {
+  margin: 0;
+}
+
+.correction-actions {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.correction-button {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  white-space: nowrap;
+}
+
+.correction-check-cell .checkbox-row {
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.selected-correction-lines {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d8dee8;
+  border-radius: 6px;
+  background: white;
+}
+
+.selected-correction-lines h3 {
+  margin: 0;
+}
+
+.selected-correction-lines td strong,
+.selected-correction-lines td small {
+  display: block;
+}
+
+.selected-correction-lines td small {
+  margin-top: 4px;
+  color: #64748b;
+}
+
+.correction-quantity-input {
+  min-width: 140px;
+}
+
+.correction-comment-input {
+  min-width: 220px;
+}
+
+.correction-remove-button {
+  width: auto;
+  white-space: nowrap;
+}
+
+.transfert-lines {
+  grid-column: 1 / -1;
+  overflow-x: auto;
+}
+
+.transfert-actions {
+  grid-column: 1 / -1;
 }
 
 button.danger {

@@ -43,6 +43,55 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+async function requestBlob(path) {
+  const auth = getStoredAuth();
+  const headers = {};
+
+  if (auth?.token) {
+    headers.Authorization = `${auth.tokenType || "Bearer"} ${auth.token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, { headers });
+
+  if (!response.ok) {
+    throw new Error(`Erreur HTTP ${response.status}`);
+  }
+
+  return response.blob();
+}
+
+async function requestFormData(path, formData) {
+  const auth = getStoredAuth();
+  const headers = {};
+
+  if (auth?.token) {
+    headers.Authorization = `${auth.tokenType || "Bearer"} ${auth.token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers,
+    body: formData
+  });
+
+  if (!response.ok) {
+    let message = `Erreur HTTP ${response.status}`;
+
+    try {
+      const errorBody = await response.json();
+      message = errorBody.message || errorBody.error || message;
+    } catch {
+      // Keep the generic message when the backend does not return JSON.
+    }
+
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}
+
 export const apiClient = {
   preLogin(credentials) {
     return request("/api/auth/pre-login", {
@@ -79,6 +128,62 @@ export const apiClient = {
   deleteArticle(id) {
     return request(`/api/articles/${id}`, {
       method: "DELETE"
+    });
+  },
+
+  getStocks() {
+    return request("/api/stocks");
+  },
+
+  getLowStocks() {
+    return request("/api/stocks/low");
+  },
+
+  getStockMouvements() {
+    return request("/api/stocks/mouvements");
+  },
+
+  getStockAvailableArticles() {
+    return request("/api/stocks/articles-disponibles");
+  },
+
+  initStock(stock) {
+    return request("/api/stocks/init", {
+      method: "POST",
+      body: JSON.stringify(stock)
+    });
+  },
+
+  updateStock(id, stock) {
+    return request(`/api/stocks/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(stock)
+    });
+  },
+
+  getPrix(includeHistorique = false) {
+    return request(`/api/prix${includeHistorique ? "?includeHistorique=true" : ""}`);
+  },
+
+  getPrixArticle(articleId) {
+    return request(`/api/prix/article/${articleId}`);
+  },
+
+  getPrixArticles() {
+    return request("/api/prix/articles");
+  },
+
+  createPrix(prix) {
+    return request("/api/prix", {
+      method: "POST",
+      body: JSON.stringify(prix)
+    });
+  },
+
+  cloturerPrix(id, cloture) {
+    return request(`/api/prix/${id}/cloturer`, {
+      method: "PUT",
+      body: JSON.stringify(cloture)
     });
   },
 
@@ -203,6 +308,127 @@ export const apiClient = {
   deleteSuccursale(id) {
     return request(`/api/succursales/${id}`, {
       method: "DELETE"
+    });
+  },
+
+  getInventaires(statut = "") {
+    return request(`/api/inventaires${statut ? `?statut=${encodeURIComponent(statut)}` : ""}`);
+  },
+
+  createInventaire(inventaire) {
+    return request("/api/inventaires", {
+      method: "POST",
+      body: JSON.stringify(inventaire)
+    });
+  },
+
+  getInventaire(id) {
+    return request(`/api/inventaires/${id}`);
+  },
+
+  getInventaireLignes(id) {
+    return request(`/api/inventaires/${id}/lignes`);
+  },
+
+  updateInventaireLigne(inventaireId, ligneId, ligne) {
+    return request(`/api/inventaires/${inventaireId}/lignes/${ligneId}`, {
+      method: "PUT",
+      body: JSON.stringify(ligne)
+    });
+  },
+
+  exportInventaireCsv(id) {
+    return requestBlob(`/api/inventaires/${id}/export-csv`);
+  },
+
+  importInventaireCsv(id, file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return requestFormData(`/api/inventaires/${id}/import-csv`, formData);
+  },
+
+  validateInventaire(id, payload) {
+    return request(`/api/inventaires/${id}/validate`, {
+      method: "PUT",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  applyInventaireEcarts(id, payload) {
+    return request(`/api/inventaires/${id}/apply-ecarts`, {
+      method: "PUT",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  getInventaireCorrections(statut = "") {
+    return request(`/api/inventaire-corrections${statut ? `?statut=${encodeURIComponent(statut)}` : ""}`);
+  },
+
+  getInventaireCorrection(id) {
+    return request(`/api/inventaire-corrections/${id}`);
+  },
+
+  createInventaireCorrection(correction) {
+    return request("/api/inventaire-corrections", {
+      method: "POST",
+      body: JSON.stringify(correction)
+    });
+  },
+
+  validerInventaireCorrection(id, payload) {
+    return request(`/api/inventaire-corrections/${id}/valider`, {
+      method: "PUT",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  rejeterInventaireCorrection(id, payload) {
+    return request(`/api/inventaire-corrections/${id}/rejeter`, {
+      method: "PUT",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  getTransferts() {
+    return request("/api/transferts");
+  },
+
+  getTransfert(id) {
+    return request(`/api/transferts/${id}`);
+  },
+
+  getTransfertStocksSource() {
+    return request("/api/transferts/stocks-source");
+  },
+
+  getTransfertSuccursalesDestination() {
+    return request("/api/transferts/succursales-destination");
+  },
+
+  createTransfert(transfert) {
+    return request("/api/transferts", {
+      method: "POST",
+      body: JSON.stringify(transfert)
+    });
+  },
+
+  updateTransfert(id, transfert) {
+    return request(`/api/transferts/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(transfert)
+    });
+  },
+
+  validateTransfert(id) {
+    return request(`/api/transferts/${id}/validate`, {
+      method: "POST"
+    });
+  },
+
+  cancelTransfert(id) {
+    return request(`/api/transferts/${id}/cancel`, {
+      method: "POST"
     });
   }
 };

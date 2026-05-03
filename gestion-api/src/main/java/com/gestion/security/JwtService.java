@@ -80,6 +80,14 @@ public class JwtService {
         return Collections.emptyList();
     }
 
+    public Long extractAgentId(String token) {
+        return extractLongClaim(token, "agentId");
+    }
+
+    public Long extractSuccursaleId(String token) {
+        return extractLongClaim(token, "succursaleId");
+    }
+
     public long getExpirationMillis() {
         return expirationMillis;
     }
@@ -99,5 +107,19 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    private Long extractLongClaim(String token, String claimName) {
+        Object value = extractClaims(token).get(claimName);
+
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+
+        if (value instanceof String stringValue && !stringValue.isBlank()) {
+            return Long.valueOf(stringValue);
+        }
+
+        return null;
     }
 }

@@ -7,6 +7,11 @@ import CategoriePage from "./CategoriePage.jsx";
 import PermissionPage from "./PermissionPage.jsx";
 import RolePage from "./RolePage.jsx";
 import SuccursalePage from "./SuccursalePage.jsx";
+import StockPage from "./StockPage.jsx";
+import PrixPage from "./PrixPage.jsx";
+import InventairePage from "./InventairePage.jsx";
+import InventaireCorrectionPage from "./InventaireCorrectionPage.jsx";
+import TransfertPage from "./TransfertPage.jsx";
 
 const STORAGE_KEY = "gestionAuth";
 
@@ -49,6 +54,8 @@ export default function App() {
   const canReadStock = hasPermission(auth, "STOCK_READ");
   const canReadPrix = hasPermission(auth, "PRIX_READ");
   const canReadInventaires = hasPermission(auth, "INVENTAIRE_READ");
+  const canReadInventaireCorrections = hasPermission(auth, "INVENTAIRE_READ");
+  const canReadTransferts = hasPermission(auth, "TRANSFERT_READ");
   const canReadJournal = hasPermission(auth, "JOURNAL_READ");
 
   const availablePages = useMemo(() => {
@@ -90,12 +97,20 @@ export default function App() {
       pages.push("inventaires");
     }
 
+    if (canReadInventaireCorrections) {
+      pages.push("inventaire-corrections");
+    }
+
+    if (canReadTransferts) {
+      pages.push("transferts");
+    }
+
     if (canReadJournal) {
       pages.push("journal");
     }
 
     return pages;
-  }, [canReadAgents, canReadRoles, canReadPermissions, canReadSuccursales, canReadArticles, canReadCategories, canReadStock, canReadPrix, canReadInventaires, canReadJournal]);
+  }, [canReadAgents, canReadRoles, canReadPermissions, canReadSuccursales, canReadArticles, canReadCategories, canReadStock, canReadPrix, canReadInventaires, canReadInventaireCorrections, canReadTransferts, canReadJournal]);
 
   useEffect(() => {
     if (!auth?.token) {
@@ -286,11 +301,13 @@ export default function App() {
             </MenuSection>
           )}
 
-          {(canReadStock || canReadPrix || canReadInventaires) && (
+          {(canReadStock || canReadPrix || canReadInventaires || canReadTransferts) && (
             <MenuSection title="Stock">
               {canReadStock && <MenuButton active={activePage === "stock"} onClick={() => setActivePage("stock")}>Stock</MenuButton>}
               {canReadPrix && <MenuButton active={activePage === "prix"} onClick={() => setActivePage("prix")}>Prix</MenuButton>}
               {canReadInventaires && <MenuButton active={activePage === "inventaires"} onClick={() => setActivePage("inventaires")}>Inventaires</MenuButton>}
+              {canReadInventaireCorrections && <MenuButton active={activePage === "inventaire-corrections"} onClick={() => setActivePage("inventaire-corrections")}>Corrections d'inventaire</MenuButton>}
+              {canReadTransferts && <MenuButton active={activePage === "transferts"} onClick={() => setActivePage("transferts")}>Transferts</MenuButton>}
             </MenuSection>
           )}
 
@@ -342,7 +359,27 @@ export default function App() {
           <SuccursalePage auth={auth} />
         )}
 
-        {["dashboard", "stock", "prix", "inventaires", "journal"].includes(activePage) && (
+        {activePage === "stock" && canReadStock && (
+          <StockPage auth={auth} />
+        )}
+
+        {activePage === "prix" && canReadPrix && (
+          <PrixPage auth={auth} />
+        )}
+
+        {activePage === "inventaires" && canReadInventaires && (
+          <InventairePage auth={auth} />
+        )}
+
+        {activePage === "inventaire-corrections" && canReadInventaireCorrections && (
+          <InventaireCorrectionPage auth={auth} />
+        )}
+
+        {activePage === "transferts" && canReadTransferts && (
+          <TransfertPage auth={auth} />
+        )}
+
+        {["dashboard", "journal"].includes(activePage) && (
           <p>Module à venir.</p>
         )}
       </section>
@@ -413,6 +450,14 @@ function getPageTitle(page) {
 
   if (page === "inventaires") {
     return "Inventaires";
+  }
+
+  if (page === "inventaire-corrections") {
+    return "Corrections d'inventaire";
+  }
+
+  if (page === "transferts") {
+    return "Transferts";
   }
 
   if (page === "journal") {
