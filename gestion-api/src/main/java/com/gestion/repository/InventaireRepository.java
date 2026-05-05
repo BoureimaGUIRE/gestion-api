@@ -17,5 +17,7 @@ public interface InventaireRepository extends JpaRepository<Inventaire, Long> {
 
     boolean existsBySuccursaleIdAndStatut(Long succursaleId, String statut);
 
+    long countBySuccursaleIdAndStatut(Long succursaleId, String statut);
+
     Optional<Inventaire> findByIdAndSuccursaleId(Long id, Long succursaleId);
 }

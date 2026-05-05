@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,6 +28,7 @@ public class ArticleService {
     private final CategorieRepository categorieRepository;
     private final UniteMesureRepository uniteMesureRepository;
     private final CodeGeneratorService codeGeneratorService;
+    private final JournalActiviteService journalActiviteService;
     private static final Map<String, String> UNITES_DETAIL_AFFICHAGE = Map.of(
             "litre", "L",
             "kilogramme", "kg",
@@ -41,11 +43,13 @@ public class ArticleService {
     public ArticleService(ArticleRepository articleRepository,
                           CategorieRepository categorieRepository,
                           UniteMesureRepository uniteMesureRepository,
-                          CodeGeneratorService codeGeneratorService) {
+                          CodeGeneratorService codeGeneratorService,
+                          JournalActiviteService journalActiviteService) {
         this.articleRepository = articleRepository;
         this.categorieRepository = categorieRepository;
         this.uniteMesureRepository = uniteMesureRepository;
         this.codeGeneratorService = codeGeneratorService;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public List<ArticleResponse> getAll(boolean includeInactive) {
@@ -82,7 +86,11 @@ public class ArticleService {
         article.setDimensionArticle(buildDimensionArticle(request, null));
         article.setActif(true);
 
-        return toResponse(articleRepository.save(article));
+        Article saved = articleRepository.save(article);
+        journalActiviteService.logSuccess(null, null, "ARTICLE", "ARTICLE_CREATE", "Article", saved.getId(),
+                "article", saved.getId(), saved.getCodeArticle(), "Création de l'article " + saved.getCodeArticle(),
+                null, articleAuditData(saved), null);
+        return toResponse(saved);
     }
 
     public ArticleResponse update(Long id, ArticleUpdateRequest request) {
@@ -108,13 +116,30 @@ public class ArticleService {
             article.setActif(request.getActif());
         }
 
-        return toResponse(articleRepository.save(article));
+        Article saved = articleRepository.save(article);
+        journalActiviteService.logSuccess(null, null, "ARTICLE", "ARTICLE_UPDATE", "Article", saved.getId(),
+                "article", saved.getId(), saved.getCodeArticle(), "Mise à jour de l'article " + saved.getCodeArticle(),
+                null, articleAuditData(saved), null);
+        return toResponse(saved);
     }
 
     public void delete(Long id) {
         Article article = findById(id);
         article.setActif(false);
-        articleRepository.save(article);
+        Article saved = articleRepository.save(article);
+        journalActiviteService.logSuccess(null, null, "ARTICLE", "ARTICLE_DELETE", "Article", saved.getId(),
+                "article", saved.getId(), saved.getCodeArticle(), "Suppression logique de l'article " + saved.getCodeArticle(),
+                articleAuditData(saved), null, null);
+    }
+
+    private Map<String, Object> articleAuditData(Article article) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("codeArticle", article.getCodeArticle());
+        data.put("nom", article.getNom());
+        data.put("marque", article.getMarque());
+        data.put("categorie", article.getCategorie() == null ? null : article.getCategorie().getLibelle());
+        data.put("actif", article.getActif());
+        return data;
     }
 
     private Article findById(Long id) {

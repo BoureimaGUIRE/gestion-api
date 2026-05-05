@@ -107,6 +107,35 @@ export const apiClient = {
     });
   },
 
+  getDashboard() {
+    return request("/api/dashboard");
+  },
+
+  getStockReport(filters = {}) {
+    const params = new URLSearchParams();
+    const articleSearch = filters.articleSearch?.trim();
+
+    if (articleSearch) {
+      params.append("articleSearch", articleSearch);
+    }
+    if (filters.categorieId !== undefined && filters.categorieId !== null && String(filters.categorieId).trim() !== "") {
+      params.append("categorieId", filters.categorieId);
+    }
+    if (filters.statutStock !== undefined && filters.statutStock !== null && String(filters.statutStock).trim() !== "") {
+      params.append("statutStock", filters.statutStock);
+    }
+    if (filters.afficherAlertesSeulement) {
+      params.append("afficherAlertesSeulement", "true");
+    }
+
+    const query = params.toString();
+    return request(`/api/reports/stock${query ? `?${query}` : ""}`);
+  },
+
+  getStockReportUrl(url) {
+    return request(url);
+  },
+
   getArticles(includeInactive = false) {
     return request(`/api/articles${includeInactive ? "?includeInactive=true" : ""}`);
   },
@@ -430,5 +459,173 @@ export const apiClient = {
     return request(`/api/transferts/${id}/cancel`, {
       method: "POST"
     });
+  },
+
+  getPartenaires(type = "", includeInactifs = false) {
+    const params = new URLSearchParams();
+    if (type) {
+      params.set("type", type);
+    }
+    if (includeInactifs) {
+      params.set("includeInactifs", "true");
+    }
+    const query = params.toString();
+    return request(`/api/partenaires${query ? `?${query}` : ""}`);
+  },
+
+  getPartenaire(id) {
+    return request(`/api/partenaires/${id}`);
+  },
+
+  createPartenaire(partenaire) {
+    return request("/api/partenaires", {
+      method: "POST",
+      body: JSON.stringify(partenaire)
+    });
+  },
+
+  updatePartenaire(id, partenaire) {
+    return request(`/api/partenaires/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(partenaire)
+    });
+  },
+
+  deletePartenaire(id) {
+    return request(`/api/partenaires/${id}`, {
+      method: "DELETE"
+    });
+  },
+
+  restorePartenaire(id) {
+    return request(`/api/partenaires/${id}/restore`, {
+      method: "PUT"
+    });
+  },
+
+  getVentes() {
+    return request("/api/ventes");
+  },
+
+  getVente(id) {
+    return request(`/api/ventes/${id}`);
+  },
+
+  getVenteArticlesDisponibles() {
+    return request("/api/ventes/articles-disponibles");
+  },
+
+  getVenteClients() {
+    return request("/api/ventes/clients");
+  },
+
+  createVente(vente) {
+    return request("/api/ventes", {
+      method: "POST",
+      body: JSON.stringify(vente)
+    });
+  },
+
+  updateVente(id, vente) {
+    return request(`/api/ventes/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(vente)
+    });
+  },
+
+  validateVente(id, payload) {
+    return request(`/api/ventes/${id}/validate`, {
+      method: "POST",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  cancelVente(id, payload) {
+    return request(`/api/ventes/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  getAchats() {
+    return request("/api/achats");
+  },
+
+  getAchat(id) {
+    return request(`/api/achats/${id}`);
+  },
+
+  getAchatArticles() {
+    return request("/api/achats/articles");
+  },
+
+  getAchatFournisseurs() {
+    return request("/api/achats/fournisseurs");
+  },
+
+  createAchat(achat) {
+    return request("/api/achats", {
+      method: "POST",
+      body: JSON.stringify(achat)
+    });
+  },
+
+  updateAchat(id, achat) {
+    return request(`/api/achats/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(achat)
+    });
+  },
+
+  validateAchat(id, payload) {
+    return request(`/api/achats/${id}/validate`, {
+      method: "POST",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  cancelAchat(id, payload) {
+    return request(`/api/achats/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify(payload || {})
+    });
+  },
+
+  getReglements() {
+    return request("/api/reglements");
+  },
+
+  getReglementOperationsEnCours() {
+    return request("/api/reglements/operations-en-cours");
+  },
+
+  createReglement(reglement) {
+    return request("/api/reglements", {
+      method: "POST",
+      body: JSON.stringify(reglement)
+    });
+  },
+
+  getJournalActivite(filters = {}) {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && String(value).trim() !== "") {
+        params.set(key, value);
+      }
+    });
+    const query = params.toString();
+    return request(`/api/journal-activite${query ? `?${query}` : ""}`);
+  },
+
+  getJournalActiviteDetail(id) {
+    return request(`/api/journal-activite/${id}`);
+  },
+
+  getJournalModules() {
+    return request("/api/journal-activite/modules");
+  },
+
+  getJournalActions() {
+    return request("/api/journal-activite/actions");
   }
 };

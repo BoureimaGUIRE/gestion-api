@@ -55,19 +55,22 @@ public class InventaireService {
     private final MouvementStockRepository mouvementStockRepository;
     private final SuccursaleRepository succursaleRepository;
     private final AgentRepository agentRepository;
+    private final JournalActiviteService journalActiviteService;
 
     public InventaireService(InventaireRepository inventaireRepository,
                              InventaireLigneRepository inventaireLigneRepository,
                              StockRepository stockRepository,
                              MouvementStockRepository mouvementStockRepository,
                              SuccursaleRepository succursaleRepository,
-                             AgentRepository agentRepository) {
+                             AgentRepository agentRepository,
+                             JournalActiviteService journalActiviteService) {
         this.inventaireRepository = inventaireRepository;
         this.inventaireLigneRepository = inventaireLigneRepository;
         this.stockRepository = stockRepository;
         this.mouvementStockRepository = mouvementStockRepository;
         this.succursaleRepository = succursaleRepository;
         this.agentRepository = agentRepository;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public List<InventaireResponse> getAll(Long succursaleId, String statut) {
@@ -116,6 +119,9 @@ public class InventaireService {
             return ligne;
         }).toList();
         inventaireLigneRepository.saveAll(lignes);
+        journalActiviteService.logSuccess(agentId, currentSuccursaleId, "INVENTAIRE", "INVENTAIRE_CREATE", "Inventaire", savedInventaire.getId(),
+                "inventaire", savedInventaire.getId(), "INVENTAIRE-" + savedInventaire.getId(), "Création de l'inventaire " + savedInventaire.getId(),
+                null, inventaireAuditData(savedInventaire, lignes.size()), null);
 
         return toResponse(savedInventaire);
     }
@@ -242,7 +248,11 @@ public class InventaireService {
         inventaire.setValidatedAt(LocalDateTime.now());
         inventaire.setValidatedBy(requireAgent(agentId));
         inventaire.setCommentaireValidation(normalizeOptional(request.getCommentaireValidation()));
-        return toResponse(inventaireRepository.save(inventaire));
+        Inventaire saved = inventaireRepository.save(inventaire);
+        journalActiviteService.logSuccess(agentId, succursaleId, "INVENTAIRE", "INVENTAIRE_VALIDATE", "Inventaire", saved.getId(),
+                "inventaire", saved.getId(), "INVENTAIRE-" + saved.getId(), "Validation de l'inventaire " + saved.getId(),
+                null, inventaireAuditData(saved, null), Map.of("commentaireValidation", saved.getCommentaireValidation() == null ? "" : saved.getCommentaireValidation()));
+        return toResponse(saved);
     }
 
     @Transactional
@@ -286,7 +296,22 @@ public class InventaireService {
         inventaire.setEcartsAppliquesAt(now);
         inventaire.setEcartsAppliquesBy(agent);
         inventaire.setCommentaireApplicationEcarts(commentaire);
-        return toResponse(inventaireRepository.save(inventaire));
+        Inventaire saved = inventaireRepository.save(inventaire);
+        journalActiviteService.logSuccess(agentId, succursaleId, "INVENTAIRE", "INVENTAIRE_APPLY_ECARTS", "Inventaire", saved.getId(),
+                "inventaire", saved.getId(), "INVENTAIRE-" + saved.getId(), "Application des écarts de l'inventaire " + saved.getId(),
+                null, inventaireAuditData(saved, null), Map.of("commentaireApplicationEcarts", commentaire == null ? "" : commentaire));
+        return toResponse(saved);
+    }
+
+    private Map<String, Object> inventaireAuditData(Inventaire inventaire, Integer totalLignes) {
+        return Map.of(
+                "inventaireId", inventaire.getId(),
+                "dateInventaire", inventaire.getDateInventaire(),
+                "statut", inventaire.getStatut(),
+                "succursale", inventaire.getSuccursale() == null ? "" : inventaire.getSuccursale().getNom(),
+                "totalLignes", totalLignes == null ? 0 : totalLignes,
+                "ecartsAppliques", Boolean.TRUE.equals(inventaire.getEcartsAppliques())
+        );
     }
 
     private Inventaire findInventaireForSuccursale(Long id, Long succursaleId) {

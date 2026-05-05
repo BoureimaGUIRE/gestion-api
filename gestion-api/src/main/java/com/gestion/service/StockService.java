@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,17 +48,20 @@ public class StockService {
     private final ArticleRepository articleRepository;
     private final SuccursaleRepository succursaleRepository;
     private final AgentRepository agentRepository;
+    private final JournalActiviteService journalActiviteService;
 
     public StockService(StockRepository stockRepository,
                         MouvementStockRepository mouvementStockRepository,
                         ArticleRepository articleRepository,
                         SuccursaleRepository succursaleRepository,
-                        AgentRepository agentRepository) {
+                        AgentRepository agentRepository,
+                        JournalActiviteService journalActiviteService) {
         this.stockRepository = stockRepository;
         this.mouvementStockRepository = mouvementStockRepository;
         this.articleRepository = articleRepository;
         this.succursaleRepository = succursaleRepository;
         this.agentRepository = agentRepository;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public List<StockResponse> getAll(Long succursaleId) {
@@ -107,6 +111,9 @@ public class StockService {
         Stock saved = stockRepository.save(stock);
 
         createMouvement(saved, findAgent(agentId), "ENTREE", request.getQuantite(), BigDecimal.ONE, "INITIALISATION_STOCK", request.getCommentaire());
+        journalActiviteService.logSuccess(agentId, currentSuccursaleId, "STOCK", "STOCK_INIT", "Stock", saved.getId(),
+                "stock", saved.getId(), article.getCodeArticle(), "Initialisation du stock de l'article " + article.getCodeArticle(),
+                null, stockAuditData(saved), Map.of("commentaire", request.getCommentaire() == null ? "" : request.getCommentaire()));
 
         return toResponse(saved);
     }
@@ -122,6 +129,7 @@ public class StockService {
         }
 
         BigDecimal ancienneQuantite = stock.getQuantite();
+        BigDecimal ancienSeuil = stock.getSeuilAlerte();
         BigDecimal nouvelleQuantite = request.getQuantite();
         boolean quantiteModifiee = nouvelleQuantite != null && nouvelleQuantite.compareTo(ancienneQuantite) != 0;
 
@@ -145,8 +153,30 @@ public class StockService {
             BigDecimal signe = ecart.compareTo(BigDecimal.ZERO) > 0 ? BigDecimal.ONE : BigDecimal.ONE.negate();
             createMouvement(saved, findAgent(agentId), typeMouvement, ecart.abs(), signe, "MISE_A_JOUR_STOCK", request.getCommentaire());
         }
+        journalActiviteService.logSuccess(agentId, currentSuccursaleId, "STOCK", "STOCK_UPDATE", "Stock", saved.getId(),
+                "stock", saved.getId(), saved.getArticle().getCodeArticle(), "Mise à jour du stock de l'article " + saved.getArticle().getCodeArticle(),
+                stockAuditData(ancienneQuantite, ancienSeuil), stockAuditData(saved),
+                Map.of("commentaire", request.getCommentaire() == null ? "" : request.getCommentaire()));
 
         return toResponse(saved);
+    }
+
+    private Map<String, Object> stockAuditData(Stock stock) {
+        return stockAuditData(stock.getQuantite(), stock.getSeuilAlerte(), stock);
+    }
+
+    private Map<String, Object> stockAuditData(BigDecimal quantite, BigDecimal seuilAlerte) {
+        return stockAuditData(quantite, seuilAlerte, null);
+    }
+
+    private Map<String, Object> stockAuditData(BigDecimal quantite, BigDecimal seuilAlerte, Stock stock) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("articleId", stock == null || stock.getArticle() == null ? null : stock.getArticle().getId());
+        data.put("articleCode", stock == null || stock.getArticle() == null ? null : stock.getArticle().getCodeArticle());
+        data.put("quantite", quantite);
+        data.put("seuilAlerte", seuilAlerte);
+        data.put("succursaleId", stock == null || stock.getSuccursale() == null ? null : stock.getSuccursale().getId());
+        return data;
     }
 
     private void createMouvement(Stock stock,

@@ -45,15 +45,18 @@ public class PrixArticleService {
     private final ArticleRepository articleRepository;
     private final SuccursaleRepository succursaleRepository;
     private final AgentRepository agentRepository;
+    private final JournalActiviteService journalActiviteService;
 
     public PrixArticleService(PrixArticleRepository prixArticleRepository,
                               ArticleRepository articleRepository,
                               SuccursaleRepository succursaleRepository,
-                              AgentRepository agentRepository) {
+                              AgentRepository agentRepository,
+                              JournalActiviteService journalActiviteService) {
         this.prixArticleRepository = prixArticleRepository;
         this.articleRepository = articleRepository;
         this.succursaleRepository = succursaleRepository;
         this.agentRepository = agentRepository;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public List<PrixArticleResponse> getAll(Long succursaleId, boolean includeHistorique) {
@@ -105,7 +108,11 @@ public class PrixArticleService {
         prix.setActif(true);
         prix.setCreatedBy(agent);
 
-        return toResponse(prixArticleRepository.save(prix));
+        PrixArticle saved = prixArticleRepository.save(prix);
+        journalActiviteService.logSuccess(agentId, currentSuccursaleId, "PRIX", "PRIX_CREATE", "PrixArticle", saved.getId(),
+                "prix_article", saved.getId(), article.getCodeArticle(), "Création du prix de l'article " + article.getCodeArticle(),
+                null, prixAuditData(saved), null);
+        return toResponse(saved);
     }
 
     @Transactional
@@ -133,7 +140,22 @@ public class PrixArticleService {
         prix.setUpdatedBy(findAgent(agentId));
         prix.setMotifCloture(normalizeRequired(request.getMotifCloture()));
 
-        return toResponse(prixArticleRepository.save(prix));
+        PrixArticle saved = prixArticleRepository.save(prix);
+        journalActiviteService.logSuccess(agentId, currentSuccursaleId, "PRIX", "PRIX_CLOTURE", "PrixArticle", saved.getId(),
+                "prix_article", saved.getId(), saved.getArticle().getCodeArticle(), "Clôture du prix de l'article " + saved.getArticle().getCodeArticle(),
+                null, prixAuditData(saved), Map.of("motifCloture", saved.getMotifCloture()));
+        return toResponse(saved);
+    }
+
+    private Map<String, Object> prixAuditData(PrixArticle prix) {
+        return Map.of(
+                "articleCode", prix.getArticle() == null ? "" : prix.getArticle().getCodeArticle(),
+                "prixAchat", prix.getPrixAchat(),
+                "prixVente", prix.getPrixVente(),
+                "dateDebut", prix.getDateDebut(),
+                "dateFin", prix.getDateFin() == null ? "" : prix.getDateFin(),
+                "actif", prix.getActif()
+        );
     }
 
     private void cloturerPourRemplacement(PrixArticle existing, PrixArticleCreateRequest request, Agent agent) {

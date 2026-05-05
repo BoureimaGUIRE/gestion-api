@@ -12,6 +12,13 @@ import PrixPage from "./PrixPage.jsx";
 import InventairePage from "./InventairePage.jsx";
 import InventaireCorrectionPage from "./InventaireCorrectionPage.jsx";
 import TransfertPage from "./TransfertPage.jsx";
+import PartenairePage from "./PartenairePage.jsx";
+import VentePage from "./VentePage.jsx";
+import AchatPage from "./AchatPage.jsx";
+import ReglementPage from "./ReglementPage.jsx";
+import JournalActivitePage from "./JournalActivitePage.jsx";
+import DashboardPage from "./DashboardPage.jsx";
+import StockReportPage from "./StockReportPage.jsx";
 
 const STORAGE_KEY = "gestionAuth";
 
@@ -56,10 +63,20 @@ export default function App() {
   const canReadInventaires = hasPermission(auth, "INVENTAIRE_READ");
   const canReadInventaireCorrections = hasPermission(auth, "INVENTAIRE_READ");
   const canReadTransferts = hasPermission(auth, "TRANSFERT_READ");
+  const canReadPartenaires = hasPermission(auth, "PARTENAIRE_READ");
+  const canReadVentes = hasPermission(auth, "VENTE_READ");
+  const canReadAchats = hasPermission(auth, "ACHAT_READ");
+  const canReadReglements = hasPermission(auth, "REGLEMENT_READ");
   const canReadJournal = hasPermission(auth, "JOURNAL_READ");
+  const canReadDashboard = hasPermission(auth, "DASHBOARD_READ");
+  const canReadReports = hasPermission(auth, "REPORT_READ");
 
   const availablePages = useMemo(() => {
-    const pages = ["dashboard"];
+    const pages = [];
+
+    if (canReadDashboard) {
+      pages.push("dashboard");
+    }
 
     if (canReadAgents) {
       pages.push("agents");
@@ -83,6 +100,22 @@ export default function App() {
 
     if (canReadCategories) {
       pages.push("categories");
+    }
+
+    if (canReadPartenaires) {
+      pages.push("partenaires");
+    }
+
+    if (canReadVentes) {
+      pages.push("ventes");
+    }
+
+    if (canReadAchats) {
+      pages.push("achats");
+    }
+
+    if (canReadReglements) {
+      pages.push("reglements");
     }
 
     if (canReadStock) {
@@ -109,8 +142,12 @@ export default function App() {
       pages.push("journal");
     }
 
+    if (canReadReports) {
+      pages.push("stock-report");
+    }
+
     return pages;
-  }, [canReadAgents, canReadRoles, canReadPermissions, canReadSuccursales, canReadArticles, canReadCategories, canReadStock, canReadPrix, canReadInventaires, canReadInventaireCorrections, canReadTransferts, canReadJournal]);
+  }, [canReadDashboard, canReadAgents, canReadRoles, canReadPermissions, canReadSuccursales, canReadArticles, canReadCategories, canReadPartenaires, canReadVentes, canReadAchats, canReadReglements, canReadStock, canReadPrix, canReadInventaires, canReadInventaireCorrections, canReadTransferts, canReadJournal, canReadReports]);
 
   useEffect(() => {
     if (!auth?.token) {
@@ -279,11 +316,13 @@ export default function App() {
         </div>
 
         <nav className="sidebar-nav">
-          <MenuSection title="Tableau de bord">
-            <button className={activePage === "dashboard" ? "active" : ""} onClick={() => setActivePage("dashboard")}>
-              Tableau de bord
-            </button>
-          </MenuSection>
+          {canReadDashboard && (
+            <MenuSection title="Tableau de bord">
+              <button className={activePage === "dashboard" ? "active" : ""} onClick={() => setActivePage("dashboard")}>
+                Tableau de bord
+              </button>
+            </MenuSection>
+          )}
 
           {(canReadAgents || canReadRoles || canReadPermissions || canReadSuccursales) && (
             <MenuSection title="Administration">
@@ -301,9 +340,28 @@ export default function App() {
             </MenuSection>
           )}
 
-          {(canReadStock || canReadPrix || canReadInventaires || canReadTransferts) && (
+          {canReadPartenaires && (
+            <MenuSection title="Tiers">
+              <MenuButton active={activePage === "partenaires"} onClick={() => setActivePage("partenaires")}>Partenaires</MenuButton>
+            </MenuSection>
+          )}
+
+          {canReadVentes && (
+            <MenuSection title="Vente">
+              <MenuButton active={activePage === "ventes"} onClick={() => setActivePage("ventes")}>Vente / Caisse</MenuButton>
+            </MenuSection>
+          )}
+
+          {canReadReglements && (
+            <MenuSection title="Finances">
+              <MenuButton active={activePage === "reglements"} onClick={() => setActivePage("reglements")}>Règlements</MenuButton>
+            </MenuSection>
+          )}
+
+          {(canReadStock || canReadPrix || canReadInventaires || canReadTransferts || canReadAchats) && (
             <MenuSection title="Stock">
               {canReadStock && <MenuButton active={activePage === "stock"} onClick={() => setActivePage("stock")}>Stock</MenuButton>}
+              {canReadAchats && <MenuButton active={activePage === "achats"} onClick={() => setActivePage("achats")}>Achats</MenuButton>}
               {canReadPrix && <MenuButton active={activePage === "prix"} onClick={() => setActivePage("prix")}>Prix</MenuButton>}
               {canReadInventaires && <MenuButton active={activePage === "inventaires"} onClick={() => setActivePage("inventaires")}>Inventaires</MenuButton>}
               {canReadInventaireCorrections && <MenuButton active={activePage === "inventaire-corrections"} onClick={() => setActivePage("inventaire-corrections")}>Corrections d'inventaire</MenuButton>}
@@ -314,6 +372,12 @@ export default function App() {
           {canReadJournal && (
             <MenuSection title="Sécurité / Suivi">
               <MenuButton active={activePage === "journal"} onClick={() => setActivePage("journal")}>Journal d’activité</MenuButton>
+            </MenuSection>
+          )}
+
+          {canReadReports && (
+            <MenuSection title="États / Rapports">
+              <MenuButton active={activePage === "stock-report"} onClick={() => setActivePage("stock-report")}>État du stock</MenuButton>
             </MenuSection>
           )}
         </nav>
@@ -379,8 +443,32 @@ export default function App() {
           <TransfertPage auth={auth} />
         )}
 
-        {["dashboard", "journal"].includes(activePage) && (
-          <p>Module à venir.</p>
+        {activePage === "partenaires" && canReadPartenaires && (
+          <PartenairePage auth={auth} />
+        )}
+
+        {activePage === "ventes" && canReadVentes && (
+          <VentePage auth={auth} />
+        )}
+
+        {activePage === "achats" && canReadAchats && (
+          <AchatPage auth={auth} />
+        )}
+
+        {activePage === "reglements" && canReadReglements && (
+          <ReglementPage auth={auth} />
+        )}
+
+        {activePage === "journal" && canReadJournal && (
+          <JournalActivitePage auth={auth} />
+        )}
+
+        {activePage === "dashboard" && canReadDashboard && (
+          <DashboardPage auth={auth} />
+        )}
+
+        {activePage === "stock-report" && canReadReports && (
+          <StockReportPage auth={auth} />
         )}
       </section>
     </main>
@@ -388,7 +476,7 @@ export default function App() {
 }
 
 function getFirstAllowedPage(auth) {
-  if (auth?.token) {
+  if (hasPermission(auth, "DASHBOARD_READ")) {
     return "dashboard";
   }
 
@@ -414,6 +502,10 @@ function getFirstAllowedPage(auth) {
 
   if (hasPermission(auth, "CATEGORIE_READ")) {
     return "categories";
+  }
+
+  if (hasPermission(auth, "REPORT_READ")) {
+    return "stock-report";
   }
 
   return "";
@@ -460,12 +552,32 @@ function getPageTitle(page) {
     return "Transferts";
   }
 
+  if (page === "partenaires") {
+    return "Partenaires";
+  }
+
+  if (page === "ventes") {
+    return "Vente / Caisse";
+  }
+
+  if (page === "achats") {
+    return "Achats / Réapprovisionnement";
+  }
+
+  if (page === "reglements") {
+    return "Règlements / Paiements";
+  }
+
   if (page === "journal") {
     return "Journal d’activité";
   }
 
   if (page === "dashboard") {
     return "Tableau de bord";
+  }
+
+  if (page === "stock-report") {
+    return "État du stock";
   }
 
   return "Articles";

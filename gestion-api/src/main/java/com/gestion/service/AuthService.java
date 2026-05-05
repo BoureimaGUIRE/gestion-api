@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AuthService {
@@ -25,13 +26,16 @@ public class AuthService {
     private final AgentRepository agentRepository;
     private final SuccursaleRepository succursaleRepository;
     private final JwtService jwtService;
+    private final JournalActiviteService journalActiviteService;
 
     public AuthService(AgentRepository agentRepository,
                        SuccursaleRepository succursaleRepository,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       JournalActiviteService journalActiviteService) {
         this.agentRepository = agentRepository;
         this.succursaleRepository = succursaleRepository;
         this.jwtService = jwtService;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public PreLoginResponse preLogin(LoginRequest request) {
@@ -63,7 +67,7 @@ public class AuthService {
                 .map(permission -> permission.getCode())
                 .toList();
 
-        return new LoginResponse(
+        LoginResponse response = new LoginResponse(
                 agent.getId(),
                 agent.getCodeAgent(),
                 agent.getLogin(),
@@ -82,6 +86,10 @@ public class AuthService {
                 jwtService.getExpirationMillis(),
                 "Connexion reussie"
         );
+        journalActiviteService.logSuccess(agent.getId(), succursale.getId(), "AUTH", "AUTH_LOGIN", "Agent", agent.getId(),
+                "agent", agent.getId(), agent.getCodeAgent(), "Connexion de l'utilisateur " + agent.getLogin(),
+                null, null, Map.of("login", agent.getLogin(), "succursale", succursale.getNom()));
+        return response;
     }
 
     private Agent authenticate(LoginRequest request) {

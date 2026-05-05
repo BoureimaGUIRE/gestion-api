@@ -59,6 +59,7 @@ public class TransfertStockService {
     private final SuccursaleRepository succursaleRepository;
     private final AgentRepository agentRepository;
     private final CodeGeneratorService codeGeneratorService;
+    private final JournalActiviteService journalActiviteService;
 
     public TransfertStockService(TransfertStockRepository transfertStockRepository,
                                  TransfertStockLigneRepository transfertStockLigneRepository,
@@ -67,7 +68,8 @@ public class TransfertStockService {
                                  ArticleRepository articleRepository,
                                  SuccursaleRepository succursaleRepository,
                                  AgentRepository agentRepository,
-                                 CodeGeneratorService codeGeneratorService) {
+                                 CodeGeneratorService codeGeneratorService,
+                                 JournalActiviteService journalActiviteService) {
         this.transfertStockRepository = transfertStockRepository;
         this.transfertStockLigneRepository = transfertStockLigneRepository;
         this.stockRepository = stockRepository;
@@ -76,6 +78,7 @@ public class TransfertStockService {
         this.succursaleRepository = succursaleRepository;
         this.agentRepository = agentRepository;
         this.codeGeneratorService = codeGeneratorService;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public List<TransfertStockResponse> list(Long succursaleId) {
@@ -105,6 +108,9 @@ public class TransfertStockService {
         TransfertStock saved = transfertStockRepository.save(transfert);
 
         saveLignes(saved, request.getLignes());
+        journalActiviteService.logSuccess(agentId, currentSuccursaleId, "TRANSFERT", "TRANSFERT_CREATE", "TransfertStock", saved.getId(),
+                "transfert_stock", saved.getId(), saved.getCodeTransfert(), "Création du transfert " + saved.getCodeTransfert(),
+                null, transfertAuditData(saved, request.getLignes().size()), null);
         return toResponse(saved, true);
     }
 
@@ -169,7 +175,11 @@ public class TransfertStockService {
         transfert.setStatut(VALIDE);
         transfert.setValidatedAt(now);
         transfert.setValidatedBy(agent);
-        return toResponse(transfertStockRepository.save(transfert), true);
+        TransfertStock saved = transfertStockRepository.save(transfert);
+        journalActiviteService.logSuccess(agentId, succursaleId, "TRANSFERT", "TRANSFERT_VALIDATE", "TransfertStock", saved.getId(),
+                "transfert_stock", saved.getId(), saved.getCodeTransfert(), "Validation du transfert " + saved.getCodeTransfert(),
+                null, transfertAuditData(saved, lignes.size()), null);
+        return toResponse(saved, true);
     }
 
     @Transactional
@@ -177,7 +187,21 @@ public class TransfertStockService {
         TransfertStock transfert = findForCurrentSuccursale(id, succursaleId);
         ensureBrouillon(transfert, "Seul un transfert brouillon peut être annulé");
         transfert.setStatut(ANNULE);
-        return toResponse(transfertStockRepository.save(transfert), true);
+        TransfertStock saved = transfertStockRepository.save(transfert);
+        journalActiviteService.logSuccess(null, succursaleId, "TRANSFERT", "TRANSFERT_CANCEL", "TransfertStock", saved.getId(),
+                "transfert_stock", saved.getId(), saved.getCodeTransfert(), "Annulation du transfert " + saved.getCodeTransfert(),
+                null, transfertAuditData(saved, transfertStockLigneRepository.findByTransfertIdOrderByIdAsc(saved.getId()).size()), null);
+        return toResponse(saved, true);
+    }
+
+    private Map<String, Object> transfertAuditData(TransfertStock transfert, int nombreLignes) {
+        return Map.of(
+                "codeTransfert", transfert.getCodeTransfert(),
+                "source", transfert.getSuccursaleSource() == null ? "" : transfert.getSuccursaleSource().getNom(),
+                "destination", transfert.getSuccursaleDestination() == null ? "" : transfert.getSuccursaleDestination().getNom(),
+                "statut", transfert.getStatut(),
+                "nombreLignes", nombreLignes
+        );
     }
 
     private void validateRequest(TransfertStockRequest request, Long currentSuccursaleId) {

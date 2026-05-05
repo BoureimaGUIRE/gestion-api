@@ -51,6 +51,7 @@ public class InventaireCorrectionService {
     private final StockRepository stockRepository;
     private final MouvementStockRepository mouvementStockRepository;
     private final AgentRepository agentRepository;
+    private final JournalActiviteService journalActiviteService;
 
     public InventaireCorrectionService(InventaireCorrectionRepository correctionRepository,
                                        InventaireCorrectionLigneRepository correctionLigneRepository,
@@ -58,7 +59,8 @@ public class InventaireCorrectionService {
                                        InventaireLigneRepository inventaireLigneRepository,
                                        StockRepository stockRepository,
                                        MouvementStockRepository mouvementStockRepository,
-                                       AgentRepository agentRepository) {
+                                       AgentRepository agentRepository,
+                                       JournalActiviteService journalActiviteService) {
         this.correctionRepository = correctionRepository;
         this.correctionLigneRepository = correctionLigneRepository;
         this.inventaireRepository = inventaireRepository;
@@ -66,6 +68,7 @@ public class InventaireCorrectionService {
         this.stockRepository = stockRepository;
         this.mouvementStockRepository = mouvementStockRepository;
         this.agentRepository = agentRepository;
+        this.journalActiviteService = journalActiviteService;
     }
 
     public List<InventaireCorrectionResponse> getAll(Long succursaleId, String statut) {
@@ -120,6 +123,9 @@ public class InventaireCorrectionService {
             lignes.add(correctionLigne);
         }
         correctionLigneRepository.saveAll(lignes);
+        journalActiviteService.logSuccess(agentId, succursaleId, "INVENTAIRE_CORRECTION", "INVENTAIRE_CORRECTION_CREATE",
+                "InventaireCorrection", saved.getId(), "inventaire_correction", saved.getId(), "CORRECTION-" + saved.getId(),
+                "Création de la correction d'inventaire " + saved.getId(), null, correctionAuditData(saved, lignes.size()), null);
         return toResponse(saved, true);
     }
 
@@ -164,7 +170,12 @@ public class InventaireCorrectionService {
         correction.setTraiteParAgent(agent);
         correction.setDateTraitement(now);
         correction.setCommentaireTraitement(commentaire);
-        return toResponse(correctionRepository.save(correction), true);
+        InventaireCorrection saved = correctionRepository.save(correction);
+        journalActiviteService.logSuccess(agentId, succursaleId, "INVENTAIRE_CORRECTION", "INVENTAIRE_CORRECTION_VALIDATE",
+                "InventaireCorrection", saved.getId(), "inventaire_correction", saved.getId(), "CORRECTION-" + saved.getId(),
+                "Validation de la correction d'inventaire " + saved.getId(), null, correctionAuditData(saved, null),
+                Map.of("commentaireTraitement", commentaire == null ? "" : commentaire));
+        return toResponse(saved, true);
     }
 
     @Transactional
@@ -175,7 +186,22 @@ public class InventaireCorrectionService {
         correction.setTraiteParAgent(requireAgent(agentId));
         correction.setDateTraitement(LocalDateTime.now());
         correction.setCommentaireTraitement(normalizeOptional(request.getCommentaireTraitement()));
-        return toResponse(correctionRepository.save(correction), true);
+        InventaireCorrection saved = correctionRepository.save(correction);
+        journalActiviteService.logSuccess(agentId, succursaleId, "INVENTAIRE_CORRECTION", "INVENTAIRE_CORRECTION_REJECT",
+                "InventaireCorrection", saved.getId(), "inventaire_correction", saved.getId(), "CORRECTION-" + saved.getId(),
+                "Rejet de la correction d'inventaire " + saved.getId(), null, correctionAuditData(saved, null),
+                Map.of("commentaireTraitement", saved.getCommentaireTraitement() == null ? "" : saved.getCommentaireTraitement()));
+        return toResponse(saved, true);
+    }
+
+    private Map<String, Object> correctionAuditData(InventaireCorrection correction, Integer totalLignes) {
+        return Map.of(
+                "correctionId", correction.getId(),
+                "inventaireId", correction.getInventaire() == null ? 0 : correction.getInventaire().getId(),
+                "statut", correction.getStatut(),
+                "motif", correction.getMotif() == null ? "" : correction.getMotif(),
+                "totalLignes", totalLignes == null ? 0 : totalLignes
+        );
     }
 
     private InventaireCorrection findCorrectionForSuccursale(Long id, Long succursaleId) {
